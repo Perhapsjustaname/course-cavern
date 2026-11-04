@@ -89,7 +89,8 @@ WebP, 8 MB each). While the application is in review they can already build cour
   explanation. Any lesson can be a free preview.
 - **Details.** Title, summary, industry, level, a rich text description, and a thumbnail that is
   resized in the browser before it uploads.
-- **Pricing.** The price in Canadian dollars, or 0 for free.
+- **Pricing.** The price in Canadian dollars, or 0 for free. The platform keeps 10% of each sale
+  (`PLATFORM_FEE_PERCENT`), and the page shows what the instructor would keep.
 
 Once the instructor is approved, a checklist shows what is still missing, and the course goes to
 review when everything is ticked. It is locked while in review and while live. Taking a live
@@ -100,8 +101,9 @@ see how many students each course has, and can open their own course the way stu
 ask for more. Asking for more pauses the application and shows the instructor the note. Courses
 get the same treatment: the reviewer can play every video and audio file, read every PDF and
 reading, and see each quiz with the right answers marked, then publish or send it back with
-changes. Every decision is kept, with who made it and when, and a decision can be reopened later
-if it was wrong.
+changes. A live course can also be taken down with a reason, which closes it to students and sends
+it back to the instructor. Every decision is kept, with who made it and when, and a decision on an
+application can be reopened later if it was wrong.
 
 Not built yet: payments and payouts, reviews and ratings, instructor sales figures, email, and
 password reset.
@@ -132,8 +134,8 @@ A few decisions worth knowing before changing anything:
   session cookie. Every page and every Server Action checks again through `lib/dal.ts`. Server
   Actions are public endpoints and anything bound to them, like a course id, comes back from the
   browser and can be changed, so each one re-checks ownership.
-- **The session cookie holds only the user id.** Role and approval status are read fresh on each
-  request, so approving an instructor takes effect on their next click.
+- **The session cookie holds the user id and a version number, nothing else.** Role and approval
+  status are read fresh on each request, so approving an instructor takes effect on their next click.
 - **Uploaded files are private.** They are stored outside `public/` and served only through the
   routes in `src/app/api/`. Documents go to their owner or an admin. Lesson files go to their
   owner, and to an admin once the course is sent for review. A thumbnail is public only once its
@@ -154,6 +156,11 @@ A few decisions worth knowing before changing anything:
   and progress stay, and a course with students can never be deleted.
 - **Decisions are append only.** `application_decision` and `course_decision` are never updated
   or deleted. Each decision and the status change it causes are written in one transaction.
+- **Password guesses are limited.** `lib/auth-limits.ts` counts them per account and connection,
+  per account, and per connection, before running the slow bcrypt check. It reads the client
+  address from the last entry of `X-Forwarded-For`, the one a visitor cannot forge.
+- **Changing a password signs out other devices.** Session cookies carry a version number, and
+  the check in `lib/dal.ts` refuses any cookie from before the last change.
 - **Money is integer cents.** Never a float.
 
 ## Traps we already fell into

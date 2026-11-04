@@ -34,11 +34,16 @@ export function ThumbnailUploader({ courseId, current, editable }: { courseId: s
   const input = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // The resized image, shown while it uploads. It belongs to the server image
-  // it is replacing, so once the page has a different one (the new upload, or
-  // none after removing it) the local copy stops showing.
+  // The resized image, shown while it uploads and until the page has the new
+  // one from the server. `over` is what the page showed when it was picked.
   const [preview, setPreview] = useState<{ url: string; over: string | null } | null>(null);
   const [dragging, setDragging] = useState(false);
+
+  // Dropped as soon as the page moves on. Kept any longer, a first upload would
+  // come back after removing it, when the page is once again showing nothing.
+  useEffect(() => {
+    if (preview && preview.over !== current) setPreview(null);
+  }, [preview, current]);
 
   useEffect(() => () => {
     if (preview) URL.revokeObjectURL(preview.url);

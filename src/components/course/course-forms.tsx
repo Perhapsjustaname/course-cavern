@@ -1,13 +1,14 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { createCourse, updateCourseDetails, updateCoursePrice, type FormState } from '@/app/actions/courses';
 import { useFormAction } from '@/components/form/use-form-action';
 import { RichTextEditor } from '@/components/form/rich-text-editor';
 import { SelectField, TextAreaField, TextField } from '@/components/form/field';
 import { SubmitButton } from '@/components/form/submit-button';
 import { Notice } from '@/components/notice';
-import { INDUSTRIES, LEVELS } from '@/lib/constants';
+import { INDUSTRIES, LEVELS, PLATFORM_FEE_PERCENT, instructorShareCents } from '@/lib/constants';
+import { formatPrice } from '@/lib/format';
 
 function Saved({ state }: { state: FormState }) {
   return state?.ok ? (
@@ -125,6 +126,9 @@ export function DetailsForm({
 export function PriceForm({ courseId, editable, price }: { courseId: string; editable: boolean; price: string }) {
   const action = useMemo(() => updateCoursePrice.bind(null, courseId), [courseId]);
   const { state, pending, onSubmit } = useFormAction<FormState>(action, undefined);
+  const [typed, setTyped] = useState(price);
+  const cents = Math.round(Number(typed) * 100);
+  const keep = cents > 0 ? formatPrice(instructorShareCents(cents)) : null;
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       {state?.message && !state.ok ? <Notice tone="error">{state.message}</Notice> : null}
@@ -136,7 +140,8 @@ export function PriceForm({ courseId, editable, price }: { courseId: string; edi
         min={0}
         step="0.01"
         defaultValue={price}
-        hint="Enter 0 to make it free."
+        onChange={(e) => setTyped(e.target.value)}
+        hint={keep ? `You would keep ${keep} of each sale, after the ${PLATFORM_FEE_PERCENT}% fee. Enter 0 to make it free.` : 'Enter 0 to make it free.'}
         error={state?.errors?.price}
         disabled={!editable}
         className="max-w-xs"

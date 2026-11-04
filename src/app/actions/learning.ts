@@ -101,7 +101,7 @@ export async function setLessonDone(lessonId: string, done: boolean): Promise<Do
   if (!user) return { ok: false, message: 'Sign in to save your progress.' };
   const lesson = await lessonWithCourse(lessonId);
   if (!lesson) return { ok: false, message: 'Lesson not found.' };
-  if (!lesson.live) return { ok: false, message: 'This course is being updated, so progress cannot be saved right now.' };
+  if (!lesson.live) return { ok: false, message: 'This course is offline for now, so progress cannot be saved.' };
   if (lesson.kind === 'quiz') return { ok: false, message: 'Pass the quiz to finish this lesson.' };
   const enrolment = await enrolmentId(user.id, lesson.course_id);
   if (!enrolment) return { ok: false, message: 'Enrol in the course to save your progress.' };

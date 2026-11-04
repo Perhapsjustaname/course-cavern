@@ -48,7 +48,7 @@ export function EnrolPanel({
       </ButtonLink>
     ) : (
       <p className="rounded-md3-md bg-md-tertiary-container px-4 py-3 text-body-md text-md-on-tertiary-container">
-        The instructor is updating this course. Your progress is saved, and you can pick it up again once it is back.
+        This course is offline for now. Your progress is saved, and you can pick it up again once it is back.
       </p>
     );
   }

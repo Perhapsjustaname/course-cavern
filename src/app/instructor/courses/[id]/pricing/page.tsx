@@ -5,6 +5,7 @@ import { getOwnedCourse, isEditable } from '@/lib/courses';
 import { isUuid } from '@/lib/ids';
 import { PriceForm } from '@/components/course/course-forms';
 import { Notice } from '@/components/notice';
+import { PLATFORM_FEE_PERCENT, instructorShareCents } from '@/lib/constants';
 import { formatPrice } from '@/lib/format';
 
 export const metadata: Metadata = { title: 'Pricing | Course Cavern' };
@@ -24,6 +25,11 @@ export default async function PricingPage({ params }: { params: Promise<{ id: st
         <p className="mt-1 text-[2.75rem] leading-none font-medium tracking-tight tabular-nums">
           {formatPrice(course.price_cents, course.currency)}
         </p>
+        {course.price_cents > 0 ? (
+          <p className="mt-2 text-label-md text-md-on-surface-variant">
+            You keep {formatPrice(instructorShareCents(course.price_cents), course.currency)} of each sale
+          </p>
+        ) : null}
         <div className="mt-8">
           {!editable ? (
             <Notice tone="info" className="mb-6">
@@ -37,8 +43,8 @@ export default async function PricingPage({ params }: { params: Promise<{ id: st
         <div className="rounded-md3-lg bg-md-secondary-container/60 p-5 text-md-on-secondary-container">
           <p className="font-medium">How the money works</p>
           <p className="mt-1 opacity-85">
-            Course Cavern keeps a share of each sale and the rest is paid out to you. Payouts are being set up
-            and are not switched on yet.
+            Course Cavern keeps {PLATFORM_FEE_PERCENT}% of each sale and the rest is paid out to you. Payouts are
+            being set up and are not switched on yet.
           </p>
         </div>
         <div className="rounded-md3-lg bg-md-surface-container p-5">

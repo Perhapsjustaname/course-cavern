@@ -43,7 +43,11 @@ export default async function CurriculumPage({ params, searchParams }: Props) {
         </Notice>
       ) : null}
       {course.status === 'changes_requested' && latest?.note ? (
-        <Notice tone="warning" title={`Changes requested by ${latest.admin_name}, ${formatDate(latest.decided_at)}`} className="mb-8">
+        <Notice
+          tone="warning"
+          title={`${latest.decision === 'taken_down' ? 'Taken down' : 'Changes requested'} by ${latest.admin_name}, ${formatDate(latest.decided_at)}`}
+          className="mb-8"
+        >
           <p className="whitespace-pre-line">{latest.note}</p>
         </Notice>
       ) : null}
@@ -77,7 +81,7 @@ export default async function CurriculumPage({ params, searchParams }: Props) {
               <ol className="mt-4 space-y-4">
                 {decisions.map((d) => (
                   <li key={d.id} className="border-l-2 border-md-outline/20 pl-4">
-                    <StatusChip status={d.decision === 'approved' ? 'published' : 'changes_requested'} />
+                    <StatusChip status={d.decision === 'approved' ? 'published' : d.decision} />
                     <p className="mt-1.5 text-label-sm text-md-on-surface-variant">
                       {d.admin_name}, {formatDateTime(d.decided_at)}
                     </p>

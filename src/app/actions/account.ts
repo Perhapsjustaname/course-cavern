@@ -2,8 +2,10 @@
 
 import bcrypt from 'bcryptjs';
 import { revalidatePath } from 'next/cache';
+import { confirmPassword } from '@/lib/auth-limits';
 import { requireUser } from '@/lib/dal';
 import { query, queryOne } from '@/lib/db';
+import { createSession } from '@/lib/session';
 import { fieldErrors, formText, nameSchema, passwordChangeSchema, type FieldErrors } from '@/lib/validation';
 
 export type AccountState = { errors?: FieldErrors; message?: string; ok?: boolean } | undefined;
@@ -23,11 +25,16 @@ export async function changePassword(_prev: AccountState, form: FormData): Promi
   const parsed = passwordChangeSchema.safeParse(formText(form, 'current', 'password', 'confirm'));
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
 
-  const row = await queryOne<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = $1', [user.id]);
-  if (!row || !(await bcrypt.compare(parsed.data.current, row.password_hash))) {
-    return { errors: { current: ['That is not your current password.'] } };
-  }
+  const wrong = await confirmPassword(user, parsed.data.current);
+  if (wrong) return { errors: { current: [wrong] } };
+
   const hash = await bcrypt.hash(parsed.data.password, 12);
-  await query('UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1', [user.id, hash]);
-  return { ok: true, message: 'Password changed. Use the new one next time you sign in.' };
+  const row = await queryOne<{ session_version: number }>(
+    `UPDATE users SET password_hash = $2, session_version = session_version + 1, updated_at = now()
+      WHERE id = $1 RETURNING session_version`,
+    [user.id, hash],
+  );
+  // Every other device is signed out now. This one gets a fresh cookie and stays in.
+  await createSession(user.id, row!.session_version);
+  return { ok: true, message: 'Password changed. Any other devices have been signed out.' };
 }

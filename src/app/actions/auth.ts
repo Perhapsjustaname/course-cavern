@@ -3,6 +3,7 @@
 import bcrypt from 'bcryptjs';
 import { redirect } from 'next/navigation';
 import { isUniqueViolation, queryOne } from '@/lib/db';
+import { clearPasswordAttempts, startPasswordAttempt, startSignup } from '@/lib/auth-limits';
 import { createSession, deleteSession } from '@/lib/session';
 import { homePath, safeNext, type Role } from '@/lib/dal';
 import { fieldErrors, formText, loginSchema, signupSchema, type FieldErrors } from '@/lib/validation';
@@ -27,6 +28,8 @@ export async function signup(_prev: AuthState, form: FormData): Promise<AuthStat
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
 
   const { name, email, password } = parsed.data;
+  const blocked = await startSignup();
+  if (blocked) return { message: blocked, values };
   const hash = await bcrypt.hash(password, 12);
 
   let userId: string;
@@ -43,7 +46,7 @@ export async function signup(_prev: AuthState, form: FormData): Promise<AuthStat
     throw err;
   }
 
-  await createSession(userId);
+  await createSession(userId, 0);
   // Outside the try on purpose: redirect() throws to do its job.
   redirect(safeNext(raw.next) ?? '/learning');
 }
@@ -55,10 +58,14 @@ export async function login(_prev: AuthState, form: FormData): Promise<AuthState
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
 
   const { email, password } = parsed.data;
+  // Before the database lookup, so it says the same for accounts that do not exist.
+  const blocked = await startPasswordAttempt(email);
+  if (blocked) return { message: blocked, values };
+
   // Role comes back with the hash, so the landing page is decided here rather
   // than by reading back a session cookie this same request has only just set.
-  const user = await queryOne<{ id: string; password_hash: string; role: Role; has_profile: boolean }>(
-    `SELECT u.id, u.password_hash, u.role,
+  const user = await queryOne<{ id: string; password_hash: string; role: Role; session_version: number; has_profile: boolean }>(
+    `SELECT u.id, u.password_hash, u.role, u.session_version,
             EXISTS (SELECT 1 FROM instructor_profile p WHERE p.user_id = u.id) AS has_profile
        FROM users u
       WHERE u.email = $1`,
@@ -69,7 +76,8 @@ export async function login(_prev: AuthState, form: FormData): Promise<AuthState
     return { message: 'That email and password do not match an account.', values };
   }
 
-  await createSession(user.id);
+  await clearPasswordAttempts(email);
+  await createSession(user.id, user.session_version);
   redirect(safeNext(raw.next) ?? homePath(user.role, user.has_profile));
 }
 

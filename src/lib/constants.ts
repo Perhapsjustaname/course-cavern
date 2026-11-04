@@ -41,6 +41,13 @@ export const CREDENTIAL_KINDS = [
   { value: 'employment', label: 'Employment record' },
 ] as const;
 
+/** What Course Cavern keeps from each sale. */
+export const PLATFORM_FEE_PERCENT = 10;
+
+/** What an instructor gets from a sale at this price, after the platform's share. */
+export const instructorShareCents = (priceCents: number) =>
+  priceCents - Math.round((priceCents * PLATFORM_FEE_PERCENT) / 100);
+
 /** Documents an instructor can upload as evidence. */
 export const DOCUMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'] as const;
 export const DOCUMENT_MAX_BYTES = 8 * 1024 * 1024;

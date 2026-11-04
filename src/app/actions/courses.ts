@@ -1,12 +1,12 @@
 'use server';
 
 import { randomBytes } from 'node:crypto';
-import bcrypt from 'bcryptjs';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { PoolClient } from 'pg';
 import { isUniqueViolation, query, queryOne, withTransaction } from '@/lib/db';
 import { requireInstructor } from '@/lib/dal';
+import { confirmPassword } from '@/lib/auth-limits';
 import { isUuid } from '@/lib/ids';
 import { countStudents, getOutline, getOwnedCourse, isEditable, readinessChecks, type CourseStatus } from '@/lib/courses';
 import { isMediaKind } from '@/lib/media';
@@ -84,13 +84,6 @@ async function bumpCourse(db: PoolClient | null, courseId: string) {
 }
 
 /** Destructive actions re-check the password, not just the session. */
-/** Null when the password is the user's own, otherwise what to tell them. */
-async function checkPassword(userId: string, password: unknown): Promise<string | null> {
-  if (typeof password !== 'string' || !password) return 'Enter your password to confirm.';
-  const row = await queryOne<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = $1', [userId]);
-  return row && (await bcrypt.compare(password, row.password_hash)) ? null : 'That password is not right.';
-}
-
 /**
  * Apply a complete new order. Refused unless it names exactly the rows that
  * are there, so a tampered list can neither drop a row nor pull one in from
@@ -206,7 +199,7 @@ export async function deleteCourse(courseId: string, _prev: FormState, form: For
   if (!isEditable(owned.status)) return { message: 'Only drafts can be deleted. Unpublish it first.' };
   // Nor is a course that was live once and still has students enrolled.
   if (await countStudents(courseId)) return { message: 'Students are enrolled in this course, so it cannot be deleted.' };
-  const wrong = await checkPassword(user.id, form.get('password'));
+  const wrong = await confirmPassword(user, form.get('password'));
   if (wrong) return { errors: { password: [wrong] } };
 
   const files = await withTransaction(async (db) => {
@@ -239,7 +232,7 @@ export async function unpublishCourse(courseId: string, _prev: FormState, form: 
   const owned = await ownedCourse(courseId, instructor.id);
   if (!owned) return { message: 'Course not found.' };
   if (owned.status !== 'published') return { message: 'This course is not published.' };
-  const wrong = await checkPassword(user.id, form.get('password'));
+  const wrong = await confirmPassword(user, form.get('password'));
   if (wrong) return { errors: { password: [wrong] } };
   const moved = await queryOne<{ id: string }>(
     "UPDATE course SET status = 'draft', submitted_at = NULL, updated_at = now() WHERE id = $1 AND status = 'published' RETURNING id",

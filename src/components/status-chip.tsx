@@ -9,6 +9,7 @@ const STYLES: Record<string, { label: string; className: string }> = {
   approved: { label: 'Approved', className: 'bg-md-primary-container text-md-on-primary-container' },
   published: { label: 'Published', className: 'bg-md-primary-container text-md-on-primary-container' },
   rejected: { label: 'Not approved', className: 'bg-md-error-container text-md-on-error-container' },
+  taken_down: { label: 'Taken down', className: 'bg-md-error-container text-md-on-error-container' },
 };
 
 export function StatusChip({ status, className }: { status: string; className?: string }) {

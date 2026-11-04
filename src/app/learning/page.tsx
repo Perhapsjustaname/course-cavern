@@ -111,7 +111,7 @@ function LearningCard({ row }: { row: LearningRow }) {
             </>
           ) : (
             <p className="mt-3 inline-block rounded-full bg-md-tertiary-container px-3 py-1 text-label-sm font-medium text-md-on-tertiary-container">
-              Being updated by the instructor
+              Offline for now
             </p>
           )}
         </div>

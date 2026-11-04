@@ -37,6 +37,7 @@ type Row = {
   name: string;
   email: string;
   role: Role;
+  session_version: number;
   instructor_id: string | null;
   display_name: string | null;
   instructor_status: InstructorStatus | null;
@@ -50,14 +51,15 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   // Only the columns the app needs. Never the password hash.
   const row = await queryOne<Row>(
-    `SELECT u.id, u.name, u.email, u.role,
+    `SELECT u.id, u.name, u.email, u.role, u.session_version,
             p.id AS instructor_id, p.display_name, p.status AS instructor_status
        FROM users u
        LEFT JOIN instructor_profile p ON p.user_id = u.id
       WHERE u.id = $1`,
     [session.sub],
   );
-  if (!row) return null;
+  // Issued before the last password change: this device is signed out.
+  if (!row || row.session_version !== session.v) return null;
 
   return {
     id: row.id,

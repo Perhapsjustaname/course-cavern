@@ -11,6 +11,7 @@ const STATUSES = ['in_review', 'changes_requested', 'published'] as const;
 const SAVED: Record<string, string> = {
   approved: 'Published. It is live now.',
   changes_requested: 'Sent back with your notes.',
+  taken_down: 'Taken down. It is out of the catalogue, and the instructor can see your note.',
 };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };

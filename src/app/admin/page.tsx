@@ -62,7 +62,7 @@ export default async function AdminOverview() {
         />
       </div>
 
-      <div className="mt-12 grid gap-10 lg:grid-cols-2">
+      <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-2">
         <section>
           <div className="flex items-baseline justify-between">
             <h2 className="text-title-lg">Waiting longest</h2>

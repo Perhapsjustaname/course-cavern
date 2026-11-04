@@ -3,11 +3,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/dal';
 import { queryOne } from '@/lib/db';
-import { getCourse, getCourseDecisions, getOutline, getQuizzesForCourse } from '@/lib/courses';
+import { countStudents, getCourse, getCourseDecisions, getOutline, getQuizzesForCourse } from '@/lib/courses';
 import { isUuid } from '@/lib/ids';
 import { CourseContent } from '@/components/course/course-content';
 import { RichText } from '@/components/rich-text';
 import { DecisionForm } from '@/components/admin/decision-form';
+import { TakeDownForm } from '@/components/admin/take-down-form';
 import { StatusChip } from '@/components/status-chip';
 import { LEVELS } from '@/lib/constants';
 import { formatDateTime, formatPrice } from '@/lib/format';
@@ -24,10 +25,11 @@ export default async function ReviewCoursePage({ params }: { params: Promise<{ i
   // Drafts are private to their instructor, admins included.
   if (!course || course.status === 'draft') notFound();
 
-  const [outline, decisions, quizzes, instructor] = await Promise.all([
+  const [outline, decisions, quizzes, students, instructor] = await Promise.all([
     getOutline(id),
     getCourseDecisions(id),
     getQuizzesForCourse(id),
+    countStudents(id),
     queryOne<{ display_name: string; headline: string | null; status: string; application_id: string | null }>(
       `SELECT p.display_name, p.headline, p.status, a.id AS application_id
          FROM instructor_profile p LEFT JOIN application a ON a.instructor_id = p.id
@@ -129,11 +131,18 @@ export default async function ReviewCoursePage({ params }: { params: Promise<{ i
                 <DecisionForm kind="course" id={course.id} />
               </div>
             </div>
+          ) : course.status === 'published' ? (
+            <div className="rounded-md3-lg bg-md-surface-container p-6">
+              <p className="text-body-md text-md-on-surface-variant">
+                Published. It is locked, so students get what was reviewed.
+              </p>
+              <div className="mt-4">
+                <TakeDownForm courseId={course.id} students={students} />
+              </div>
+            </div>
           ) : (
             <div className="rounded-md3-lg bg-md-surface-container p-6 text-body-md text-md-on-surface-variant">
-              {course.status === 'published'
-                ? 'Published. It is locked, so students get what was reviewed.'
-                : 'Sent back to the instructor. It returns here when they resubmit.'}
+              Sent back to the instructor. It returns here when they resubmit.
             </div>
           )}
 
@@ -143,7 +152,7 @@ export default async function ReviewCoursePage({ params }: { params: Promise<{ i
               <ol className="mt-4 space-y-4">
                 {decisions.map((d) => (
                   <li key={d.id} className="border-l-2 border-md-outline/20 pl-4">
-                    <StatusChip status={d.decision === 'approved' ? 'published' : 'changes_requested'} />
+                    <StatusChip status={d.decision === 'approved' ? 'published' : d.decision} />
                     <p className="mt-1.5 text-label-sm text-md-on-surface-variant">
                       {d.admin_name}, {formatDateTime(d.decided_at)}
                     </p>

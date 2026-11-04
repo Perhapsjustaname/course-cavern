@@ -3,6 +3,7 @@ import { ButtonLink } from '@/components/button';
 import { Card } from '@/components/card';
 import { BlurField } from '@/components/blur-field';
 import { CatalogueCard } from '@/components/learn/catalogue-card';
+import { PLATFORM_FEE_PERCENT } from '@/lib/constants';
 import { getCurrentUser, homeFor } from '@/lib/dal';
 import { listCatalogue } from '@/lib/learning';
 
@@ -27,7 +28,7 @@ const STEPS = [
 const FOR_INSTRUCTORS = [
   {
     title: 'Set your own price',
-    body: 'You decide what the course is worth. The platform keeps a share of each sale.',
+    body: `You decide what the course is worth. The platform keeps ${PLATFORM_FEE_PERCENT}% of each sale and the rest is yours.`,
   },
   {
     title: 'Build it before you are approved',

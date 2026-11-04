@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * enrolled  everything, with progress
  * preview   a free preview lesson, for anyone
  * locked    not enrolled, and not a preview
- * offline   enrolled, but the course is being updated
+ * offline   enrolled, but the course is not live right now
  */
 type Access = 'staff' | 'enrolled' | 'preview' | 'locked' | 'offline';
 
@@ -136,7 +136,7 @@ export default async function LessonPage({ params }: Props) {
           </div>
         ) : access === 'offline' ? (
           <div className="mx-auto max-w-md py-8 text-center">
-            <h2 className="text-title-lg">The instructor is updating this course</h2>
+            <h2 className="text-title-lg">This course is offline for now</h2>
             <p className="mt-2 text-body-md text-md-on-surface-variant">
               Lessons are closed until the changes have been reviewed. Your progress is saved, and you can pick up where you left off once it is back.
             </p>

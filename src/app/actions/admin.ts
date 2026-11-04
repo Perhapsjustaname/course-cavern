@@ -73,9 +73,8 @@ export async function decideApplication(
       `UPDATE users SET role = $2, updated_at = now() WHERE id = $1 AND role <> 'admin'`,
       [app.user_id, decision === 'approved' ? 'instructor' : 'student'],
     );
-    if (decision === 'approved') {
-      await db.query('UPDATE credential SET verified = true WHERE instructor_id = $1', [app.instructor_id]);
-    }
+    // Verified means an approved reviewer decision stands, so reopening one undoes it.
+    await db.query('UPDATE credential SET verified = $2 WHERE instructor_id = $1', [app.instructor_id, decision === 'approved']);
   });
 
   revalidatePath('/', 'layout');
@@ -134,4 +133,35 @@ export async function decideCourse(courseId: string, _prev: DecisionState, form:
 
   revalidatePath('/', 'layout');
   redirect(`/admin/courses?saved=${decision}`);
+}
+
+/**
+ * Pull a live course. It goes back to its instructor with the reason, closed to
+ * students and out of the catalogue, and has to pass review again to come back.
+ */
+export async function takeDownCourse(courseId: string, _prev: DecisionState, form: FormData): Promise<DecisionState> {
+  const admin = await requireAdmin();
+  if (!isUuid(courseId)) return { message: 'Course not found.' };
+
+  const note = decisionNoteSchema.safeParse(form.get('note') ?? '');
+  if (!note.success) return { errors: { note: ['Keep the note under 2,000 characters.'] } };
+  if (!note.data) return { errors: { note: ['Say why, so the instructor knows what has to change.'] } };
+
+  const moved = await withTransaction(async (db) => {
+    const updated = await db.query(
+      `UPDATE course SET status = 'changes_requested', updated_at = now() WHERE id = $1 AND status = 'published'`,
+      [courseId],
+    );
+    if (updated.rowCount !== 1) return false;
+    await db.query(`INSERT INTO course_decision (course_id, admin_id, decision, note) VALUES ($1, $2, 'taken_down', $3)`, [
+      courseId,
+      admin.id,
+      note.data,
+    ]);
+    return true;
+  });
+  if (!moved) return { message: 'This course is not live any more. Someone may have got to it first.' };
+
+  revalidatePath('/', 'layout');
+  redirect('/admin/courses?saved=taken_down');
 }

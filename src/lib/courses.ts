@@ -59,7 +59,7 @@ export type QuizQuestion = { id: string; prompt: string; position: number; optio
 
 export type CourseDecision = {
   id: string;
-  decision: 'approved' | 'changes_requested';
+  decision: 'approved' | 'changes_requested' | 'taken_down';
   note: string | null;
   decided_at: Date;
   admin_name: string;
