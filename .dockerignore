@@ -1,0 +1,14 @@
+.git
+.next
+node_modules
+storage
+.localdb
+.localdb-test
+docs
+.env
+.env.*
+README.md
+Dockerfile
+docker-compose.yml
+next-env.d.ts
+*.tsbuildinfo

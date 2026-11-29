@@ -9,8 +9,9 @@ import { dirname, join, resolve } from 'node:path';
 import { bytesMatch } from '@/lib/media';
 
 /**
- * Private file storage. Local disk in development, outside public/ so nothing
- * is reachable by URL. Files are only ever served through a route that checks
+ * Private file storage on local disk, which is a Docker volume on the server.
+ * It sits outside public/ so nothing is reachable by URL. Files are only ever
+ * served through a route that checks
  * who is asking. Swapping this for S3 later means replacing these functions.
  */
 const ROOT = resolve(process.cwd(), 'storage');

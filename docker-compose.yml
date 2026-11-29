@@ -1,0 +1,93 @@
+# The production stack. `npm run deploy` runs it on the server.
+#
+# POSTGRES_PASSWORD, SESSION_SECRET, BACKUP_DIR and TZ come from an env file that
+# stays on the server. Keep the password to letters and numbers, because it also
+# goes inside DATABASE_URL.
+#
+# Nothing here opens a port. Whatever handles HTTPS on the server joins the
+# course-cavern-edge network and forwards to course-cavern-app:3000. The database
+# is not on that network.
+name: course-cavern
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+services:
+  db:
+    image: postgres:17
+    restart: always
+    command: postgres -c shared_buffers=64MB -c max_connections=30
+    environment:
+      POSTGRES_USER: course_cavern
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: course_cavern
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U course_cavern -d course_cavern']
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    mem_limit: 256m
+    logging: *logging
+
+  app:
+    build: .
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://course_cavern:${POSTGRES_PASSWORD:?}@db:5432/course_cavern
+      SESSION_SECRET: ${SESSION_SECRET:?}
+      # Dates on the site are shown in this zone, not the visitor's.
+      TZ: ${TZ:-UTC}
+    volumes:
+      - storage:/app/storage
+    networks:
+      default:
+      edge:
+        # A plain `app` could collide with another site behind the same proxy.
+        aliases:
+          - course-cavern-app
+    mem_limit: 640m
+    logging: *logging
+
+  # One database dump a day, kept for 14 days. Uploaded files are not included.
+  backup:
+    image: postgres:17
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: course_cavern
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      PGDATABASE: course_cavern
+    volumes:
+      - ${BACKUP_DIR:?}:/backup
+    command:
+      - sh
+      - -c
+      - |
+        while true; do
+          file=/backup/course-cavern-$$(date +%F).dump
+          pg_dump --format=custom --file="$$file.tmp" && mv "$$file.tmp" "$$file"
+          find /backup -name '*.dump' -mtime +13 -delete
+          sleep 86400
+        done
+    logging: *logging
+
+volumes:
+  db:
+  storage:
+
+networks:
+  edge:
+    name: course-cavern-edge
+    external: true

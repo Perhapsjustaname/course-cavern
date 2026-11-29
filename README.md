@@ -25,6 +25,7 @@ password is random and different on every machine.
 | --- | --- |
 | `npm run dev` | Database, migrations, admin seed, then the dev server on port 3000 |
 | `npm run share` | Production build on this machine, plus a temporary public link for testers |
+| `npm run deploy` | Build and restart the app on the server |
 | `npm run build` | Production build. Needs no database |
 | `npm start` | Serve the production build |
 | `npm run typecheck` | `tsc --noEmit` |
@@ -55,6 +56,31 @@ goes through a free Cloudflare quick tunnel straight to your machine.
   not keep it over plain HTTP.
 
 Runs on port 3100 so it can sit alongside `npm run dev`. Set `SHARE_PORT` to change it.
+
+## Put it on a server
+
+```bash
+npm run deploy
+```
+
+Sends the code to a Linux server with Docker, builds the image there and restarts the app. Only
+files git would track get sent, so `.env` files, uploads and the local database stay on your
+machine.
+
+It needs this once:
+
+- `DEPLOY_TARGET` and `DEPLOY_URL` in `.env.local`.
+- `/opt/course-cavern/.env` on the server, with `POSTGRES_PASSWORD` (letters and numbers only),
+  `SESSION_SECRET` (32 characters or more), `BACKUP_DIR` and `TZ`, the time zone dates are shown
+  in. It is never committed.
+- `docker network create course-cavern-edge` on the server. Whatever handles HTTPS joins that
+  network and forwards to `course-cavern-app:3000`. The stack opens no ports of its own.
+
+The database and uploads each live in a named Docker volume, and migrations run when the app
+starts. A new database has no admin, so sign up and then set `role = 'admin'` on that user.
+
+One database dump a day goes to `BACKUP_DIR` and is kept for 14 days. It sits on the same disk as
+the app and leaves out uploaded files, so copy both off the server if they matter.
 
 ## What works
 

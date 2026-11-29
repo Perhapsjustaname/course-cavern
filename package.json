@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "share": "node scripts/share.mjs",
+    "deploy": "node scripts/deploy.mjs",
     "typecheck": "tsc --noEmit",
     "db:reset": "node scripts/db.mjs reset",
     "db:migrate": "node scripts/db.mjs migrate"
