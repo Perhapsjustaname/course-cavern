@@ -14,6 +14,13 @@ export const metadata: Metadata = { title: 'Stats | Course Cavern' };
 const KIND_LABEL: Record<string, string> = Object.fromEntries(LESSON_KINDS.map((k) => [k.value, k.label]));
 const percent = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
 
+/** How many of the students still going stopped at the same lesson, worded for one student or for all of them. */
+function stopNote(stopped: number, unfinished: number) {
+  if (unfinished === 1) return 'The one student who has not finished stopped here.';
+  if (stopped === unfinished) return `All ${unfinished} students who have not finished stopped here.`;
+  return `${stopped} of the ${unfinished} students who have not finished stopped here.`;
+}
+
 function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="rounded-md3-lg bg-md-surface-container p-5 shadow-sm">
@@ -62,7 +69,7 @@ export default async function StatsPage({ params }: { params: Promise<{ id: stri
 
       {stats.stuck ? (
         <Notice tone="warning" title={`Where students stop: lesson ${stats.stuck.lesson.number}, ${stats.stuck.lesson.title}`}>
-          {stats.stuck.students} of the {plural(unfinished, 'student')} who have not finished stopped here.
+          {stopNote(stats.stuck.students, unfinished)}
         </Notice>
       ) : (
         <Notice tone="success">Everyone who enrolled has finished the course.</Notice>
