@@ -5,6 +5,7 @@ import { getCurrentUser } from '@/lib/dal';
 import { getOutline } from '@/lib/courses';
 import { isUuid } from '@/lib/ids';
 import { lessonHasContent } from '@/lib/lessons';
+import { getCertificateCode } from '@/lib/certificates';
 import {
   getAttemptSummary,
   getCourseBySlug,
@@ -74,9 +75,10 @@ export default async function LessonPage({ params }: Props) {
   const done = enrolment ? await getDoneLessonIds(enrolment.id) : new Set<string>();
   const isDone = done.has(lesson.id);
   const finishedCourse = enrolment !== null && all.length > 0 && all.every((l) => done.has(l.id));
-  const [questions, attempts] = await Promise.all([
+  const [questions, attempts, certificate] = await Promise.all([
     open && lesson.kind === 'quiz' ? getQuizForStudent(lesson.id) : Promise.resolve([]),
     access === 'enrolled' && lesson.kind === 'quiz' ? getAttemptSummary(enrolment!.id, lesson.id) : Promise.resolve(null),
+    finishedCourse && !next ? getCertificateCode(enrolment!.id) : Promise.resolve(null),
   ]);
   const src = `/api/lessons/${lesson.id}/media?v=${new Date(lesson.updated_at).getTime()}`;
   const hasContent = lessonHasContent(lesson);
@@ -191,15 +193,23 @@ export default async function LessonPage({ params }: Props) {
           <p className="text-label-md font-medium opacity-80">Course finished</p>
           <p className="mt-1 text-headline-md font-medium tracking-tight">You have done every lesson in {course.title}.</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <ButtonLink href="/learning" variant="inverse" size="md">
-              Back to my learning
-            </ButtonLink>
-            <Link
-              href="/courses"
-              className="inline-flex h-10 items-center rounded-full px-6 text-label-md font-medium text-md-on-primary ring-1 ring-md-on-primary/40 transition-colors duration-200 hover:bg-md-on-primary/10"
-            >
-              Find another course
-            </Link>
+            {certificate ? (
+              <ButtonLink href={`/certificates/${certificate}`} variant="inverse" size="md">
+                View your certificate
+              </ButtonLink>
+            ) : null}
+            {[
+              { href: '/learning', label: 'Back to my learning' },
+              { href: '/courses', label: 'Find another course' },
+            ].map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="inline-flex h-10 items-center rounded-full px-6 text-label-md font-medium text-md-on-primary ring-1 ring-md-on-primary/40 transition-colors duration-200 hover:bg-md-on-primary/10"
+              >
+                {l.label}
+              </Link>
+            ))}
           </div>
         </div>
       ) : null}

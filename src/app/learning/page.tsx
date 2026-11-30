@@ -114,6 +114,15 @@ function LearningCard({ row }: { row: LearningRow }) {
               Offline for now
             </p>
           )}
+          {/* A certificate stays earned, so it shows even while the course is offline. */}
+          {row.certificate_code ? (
+            <Link
+              href={`/certificates/${row.certificate_code}`}
+              className="mt-2 block w-fit text-label-md font-medium text-md-primary hover:underline"
+            >
+              View your certificate
+            </Link>
+          ) : null}
         </div>
         {row.live ? (
           <ButtonLink href={`/learn/${row.slug}`} variant={complete ? 'outlined' : 'filled'} size="md" className="shrink-0 self-start sm:self-center">

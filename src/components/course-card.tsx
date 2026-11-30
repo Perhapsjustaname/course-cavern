@@ -24,6 +24,7 @@ export function CourseCard({
     plural(course.lesson_count, "lesson"),
     formatMinutes(course.total_minutes),
     course.student_count ? plural(course.student_count, "student") : null,
+    course.student_count ? `${course.finished_count} finished` : null,
   ]
     .filter(Boolean)
     .join("  ·  ");

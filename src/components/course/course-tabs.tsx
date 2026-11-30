@@ -12,6 +12,7 @@ export function CourseTabs({ courseId }: { courseId: string }) {
     { href: base, label: 'Curriculum', active: path === base || path.startsWith(`${base}/lessons`) },
     { href: `${base}/details`, label: 'Details', active: path === `${base}/details` },
     { href: `${base}/pricing`, label: 'Pricing', active: path === `${base}/pricing` },
+    { href: `${base}/stats`, label: 'Stats', active: path === `${base}/stats` },
   ];
   return (
     <nav aria-label="Course" className="-mx-1 flex overflow-x-auto border-b border-md-outline/15 [scrollbar-width:none]">

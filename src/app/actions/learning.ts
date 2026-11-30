@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser, requireUser } from '@/lib/dal';
 import { query, queryOne, withTransaction } from '@/lib/db';
 import { getQuiz, type CourseStatus } from '@/lib/courses';
+import { NEW_CERTIFICATE_CODE } from '@/lib/certificates';
 import { isUuid } from '@/lib/ids';
 import type { LessonKind } from '@/lib/lessons';
 
@@ -45,6 +46,7 @@ async function enrolmentId(userId: string, courseId: string) {
 /**
  * Finished means every lesson in the course is done. Checked after each change,
  * so un-ticking a lesson, or a lesson added later, makes it unfinished again.
+ * The first finish issues a certificate, which is kept whatever happens after.
  */
 async function settleCompletion(db: pg.PoolClient, enrolment: string, courseId: string) {
   const { rows } = await db.query<{ completed_at: Date | null }>(
@@ -57,7 +59,21 @@ async function settleCompletion(db: pg.PoolClient, enrolment: string, courseId: 
       RETURNING e.completed_at`,
     [enrolment, courseId],
   );
-  return rows[0]?.completed_at != null;
+  const finished = rows[0]?.completed_at != null;
+  if (finished) {
+    await db.query(
+      `INSERT INTO certificate (enrolment_id, code, student_name, course_title, instructor_name)
+       SELECT e.id, ${NEW_CERTIFICATE_CODE}, u.name, c.title, p.display_name
+         FROM enrolment e
+         JOIN users u ON u.id = e.user_id
+         JOIN course c ON c.id = e.course_id
+         JOIN instructor_profile p ON p.id = c.instructor_id
+        WHERE e.id = $1
+       ON CONFLICT (enrolment_id) DO NOTHING`,
+      [enrolment],
+    );
+  }
+  return finished;
 }
 
 function refresh(slug: string) {

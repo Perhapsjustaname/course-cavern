@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ButtonLink } from '@/components/button';
 import { UserMenu } from '@/components/user-menu';
+import { LogoMark } from '@/components/logo-mark';
 import { getCurrentUser, type CurrentUser } from '@/lib/dal';
 
 const NAV_LINK =
@@ -46,19 +47,14 @@ export async function SiteHeader() {
   const nav = navFor(user);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-md-outline/15 bg-md-background/80 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-md-outline/15 bg-md-background/80 backdrop-blur-md print:hidden">
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
         <div className="flex h-16 items-center justify-between gap-4">
           <Link
             href="/"
             className="flex items-center gap-2.5 rounded-full text-title-lg font-medium whitespace-nowrap tracking-tight text-md-on-background transition-opacity duration-200 hover:opacity-80"
           >
-            {/* A mountain with a cave in it. Cropped to the artwork so it lines up with the page edge. */}
-            <svg aria-hidden="true" viewBox="2.5 5 43 39" strokeLinejoin="round" className="h-8 w-auto shrink-0">
-              <path d="M44 42.5 32.5 20.5 28 25 18.5 6.5 4 42.5z" strokeWidth="3" className="fill-md-primary stroke-md-primary" />
-              <path d="M33.5 43.5 30 33.5 24.5 28 18 28.5 13 34.5 10.5 43.5z" className="fill-md-primary-container stroke-md-primary-container" />
-              <path d="M27 43.5 25.2 38 22.5 35.5 19 36 17 39 16 43.5z" className="fill-md-on-primary-container stroke-md-on-primary-container" />
-            </svg>
+            <LogoMark className="h-8 w-auto shrink-0" />
             Course Cavern
           </Link>
 

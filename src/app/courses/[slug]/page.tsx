@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { getCurrentUser } from '@/lib/dal';
 import { getOutline } from '@/lib/courses';
 import { getCourseBySlug, getDoneLessonIds, getEnrolment, getVerifiedCredentials, isStaff } from '@/lib/learning';
+import { getCertificateCode } from '@/lib/certificates';
 import { LESSON_KINDS, LEVELS } from '@/lib/constants';
 import { formatDate, formatMinutes, plural } from '@/lib/format';
 import { CourseThumb } from '@/components/course-thumb';
@@ -36,10 +37,11 @@ export default async function CoursePage({ params }: Props) {
   // Off the catalogue: only its staff, and students already enrolled, can still see the page.
   if (!course.live && !staff && !enrolment) notFound();
 
-  const [outline, credentials, done] = await Promise.all([
+  const [outline, credentials, done, certificate] = await Promise.all([
     getOutline(course.id),
     getVerifiedCredentials(course.instructor_id),
     enrolment ? getDoneLessonIds(enrolment.id) : Promise.resolve(new Set<string>()),
+    enrolment ? getCertificateCode(enrolment.id) : Promise.resolve(null),
   ]);
   const lessons = outline.flatMap((s) => s.lessons);
   const minutes = lessons.reduce((m, l) => m + (l.duration_minutes ?? 0), 0);
@@ -117,6 +119,14 @@ export default async function CoursePage({ params }: Props) {
                     : `${doneCount} of ${plural(lessons.length, 'lesson')} done`}
                 </p>
                 <ProgressBar done={doneCount} total={lessons.length} className="mt-2" />
+                {certificate ? (
+                  <Link
+                    href={`/certificates/${certificate}`}
+                    className="mt-3 inline-block text-label-md font-medium text-md-primary hover:underline"
+                  >
+                    View your certificate
+                  </Link>
+                ) : null}
               </div>
             ) : null}
             <EnrolPanel course={course} viewer={viewer} live={course.live} />

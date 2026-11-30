@@ -185,6 +185,15 @@
   }
 }
 
+/* A certificate prints on one landscape page. Every other page prints as normal. */
+@page certificate {
+  size: landscape;
+  margin: 12mm;
+}
+.certificate-sheet {
+  page: certificate;
+}
+
 /* Vestibular safety. Colour still transitions, movement does not. */
 @media (prefers-reduced-motion: reduce) {
   *,

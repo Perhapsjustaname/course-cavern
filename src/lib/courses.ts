@@ -82,13 +82,19 @@ export type CourseCard = Pick<Course, 'id' | 'title' | 'status' | 'updated_at' |
   lesson_count: number;
   total_minutes: number;
   student_count: number;
+  /** Done every lesson the course has now, the same test My learning uses. */
+  finished_count: number;
 };
 
 const CARD_COUNTS = `
   (SELECT count(*)::int FROM section s WHERE s.course_id = c.id) AS section_count,
   (SELECT count(*)::int FROM lesson l JOIN section s ON s.id = l.section_id WHERE s.course_id = c.id) AS lesson_count,
   (SELECT coalesce(sum(l.duration_minutes), 0)::int FROM lesson l JOIN section s ON s.id = l.section_id WHERE s.course_id = c.id) AS total_minutes,
-  (SELECT count(*)::int FROM enrolment e WHERE e.course_id = c.id) AS student_count`;
+  (SELECT count(*)::int FROM enrolment e WHERE e.course_id = c.id) AS student_count,
+  (SELECT count(*)::int FROM enrolment e
+    WHERE e.course_id = c.id
+      AND (SELECT count(*) FROM progress pr WHERE pr.enrolment_id = e.id) >=
+          greatest(1, (SELECT count(*) FROM lesson l JOIN section s ON s.id = l.section_id WHERE s.course_id = c.id))) AS finished_count`;
 
 /** How many students are enrolled. Courses with any can never be deleted. */
 export async function countStudents(courseId: string) {

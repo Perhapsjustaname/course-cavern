@@ -201,6 +201,7 @@ export type LearningRow = {
   lesson_count: number;
   done_count: number;
   last_lesson_title: string | null;
+  certificate_code: string | null;
 };
 
 export async function listMyLearning(userId: string) {
@@ -210,7 +211,8 @@ export async function listMyLearning(userId: string) {
             p.display_name AS instructor_name, ${LIVE} AS live,
             (SELECT count(*)::int FROM lesson l JOIN section s ON s.id = l.section_id WHERE s.course_id = c.id) AS lesson_count,
             (SELECT count(*)::int FROM progress pr WHERE pr.enrolment_id = e.id) AS done_count,
-            (SELECT l.title FROM lesson l WHERE l.id = e.last_lesson_id) AS last_lesson_title
+            (SELECT l.title FROM lesson l WHERE l.id = e.last_lesson_id) AS last_lesson_title,
+            (SELECT ct.code FROM certificate ct WHERE ct.enrolment_id = e.id) AS certificate_code
        FROM enrolment e
        JOIN course c ON c.id = e.course_id
        JOIN instructor_profile p ON p.id = c.instructor_id
