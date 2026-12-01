@@ -18,7 +18,9 @@ const LIVE = `(c.status = 'published' AND p.status = 'approved')`;
 const COUNTS = `
   (SELECT count(*)::int FROM lesson l JOIN section s ON s.id = l.section_id WHERE s.course_id = c.id) AS lesson_count,
   (SELECT coalesce(sum(l.duration_minutes), 0)::int FROM lesson l JOIN section s ON s.id = l.section_id WHERE s.course_id = c.id) AS total_minutes,
-  (SELECT count(*)::int FROM enrolment e WHERE e.course_id = c.id) AS student_count`;
+  (SELECT count(*)::int FROM enrolment e WHERE e.course_id = c.id) AS student_count,
+  (SELECT count(*)::int FROM review r WHERE r.course_id = c.id AND r.removed_at IS NULL) AS rating_count,
+  (SELECT round(avg(r.rating), 1)::float8 FROM review r WHERE r.course_id = c.id AND r.removed_at IS NULL) AS rating_average`;
 
 // --------------------------------------------------------------- catalogue --
 
@@ -38,6 +40,8 @@ export type CatalogueCourse = {
   lesson_count: number;
   total_minutes: number;
   student_count: number;
+  rating_count: number;
+  rating_average: number | null;
 };
 
 export type CatalogueFilters = { q?: string; industry?: string; level?: Level; price?: 'free' | 'paid' };

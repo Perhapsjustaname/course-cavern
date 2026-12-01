@@ -5,6 +5,7 @@ import { getCurrentUser } from '@/lib/dal';
 import { getOutline } from '@/lib/courses';
 import { getCourseBySlug, getDoneLessonIds, getEnrolment, getVerifiedCredentials, isStaff } from '@/lib/learning';
 import { getCertificateCode } from '@/lib/certificates';
+import { getMyReview, getRatingSummary, listReviews } from '@/lib/reviews';
 import { LESSON_KINDS, LEVELS } from '@/lib/constants';
 import { formatDate, formatMinutes, plural } from '@/lib/format';
 import { CourseThumb } from '@/components/course-thumb';
@@ -15,6 +16,9 @@ import { EnrolPanel, type Viewer } from '@/components/learn/enrol-panel';
 import { InstructorCard } from '@/components/learn/instructor-card';
 import { ProgressBar } from '@/components/learn/progress-bar';
 import { VerifiedTick } from '@/components/learn/catalogue-card';
+import { ReviewForm } from '@/components/reviews/review-form';
+import { RatingBreakdown, ReviewList } from '@/components/reviews/review-list';
+import { Stars, formatRating } from '@/components/reviews/stars';
 
 const LEVEL = Object.fromEntries(LEVELS.map((l) => [l.value, l.label]));
 const KIND_LABEL: Record<string, string> = Object.fromEntries(LESSON_KINDS.map((k) => [k.value, k.label]));
@@ -37,11 +41,14 @@ export default async function CoursePage({ params }: Props) {
   // Off the catalogue: only its staff, and students already enrolled, can still see the page.
   if (!course.live && !staff && !enrolment) notFound();
 
-  const [outline, credentials, done, certificate] = await Promise.all([
+  const [outline, credentials, done, certificate, rating, reviews, myReview] = await Promise.all([
     getOutline(course.id),
     getVerifiedCredentials(course.instructor_id),
     enrolment ? getDoneLessonIds(enrolment.id) : Promise.resolve(new Set<string>()),
     enrolment ? getCertificateCode(enrolment.id) : Promise.resolve(null),
+    getRatingSummary(course.id),
+    listReviews(course.id),
+    enrolment ? getMyReview(enrolment.id) : Promise.resolve(null),
   ]);
   const lessons = outline.flatMap((s) => s.lessons);
   const minutes = lessons.reduce((m, l) => m + (l.duration_minutes ?? 0), 0);
@@ -91,6 +98,15 @@ export default async function CoursePage({ params }: Props) {
               </>
             ) : null}
           </p>
+          {rating.average !== null ? (
+            <div className="mt-3">
+              <a href="#reviews" className="inline-flex items-center gap-2 rounded-full text-body-md hover:underline">
+                <Stars value={rating.average} className="text-[1.05rem]" />
+                <span className="font-medium tabular-nums">{formatRating(rating.average)}</span>
+                <span className="text-md-on-surface-variant">({plural(rating.count, 'review')})</span>
+              </a>
+            </div>
+          ) : null}
           <ul className="mt-6 flex flex-wrap gap-2">
             {[
               plural(lessons.length, 'lesson'),
@@ -224,6 +240,37 @@ export default async function CoursePage({ params }: Props) {
                 credentials={credentials}
                 profileHref={`/instructors/${course.instructor_id}`}
               />
+            </div>
+          </section>
+
+          <section id="reviews" className="scroll-mt-24">
+            <h2 className="text-[1.5rem] font-medium tracking-tight">Reviews</h2>
+            <p className="mt-1 text-label-md text-md-on-surface-variant">
+              Only students who enrolled and did at least one lesson can leave a review.
+            </p>
+            <div className="mt-5 flex max-w-2xl flex-col gap-5">
+              {rating.average !== null ? <RatingBreakdown summary={{ ...rating, average: rating.average }} /> : null}
+              {viewer === 'enrolled' ? (
+                myReview?.removed_at ? (
+                  <Notice tone="warning" title="An admin removed your review">
+                    {myReview.removed_note}
+                  </Notice>
+                ) : !course.live ? (
+                  <Notice tone="info">Reviews are closed while this course is offline.</Notice>
+                ) : doneCount === 0 ? (
+                  <Notice tone="info">You can review this course once you have done a lesson.</Notice>
+                ) : (
+                  <ReviewForm
+                    courseId={course.id}
+                    existing={myReview ? { rating: myReview.rating, comment: myReview.comment } : null}
+                  />
+                )
+              ) : null}
+              {reviews.length ? (
+                <ReviewList reviews={reviews} canRemove={user?.role === 'admin'} />
+              ) : (
+                <p className="text-body-md text-md-on-surface-variant">No reviews yet.</p>
+              )}
             </div>
           </section>
         </div>

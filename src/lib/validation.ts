@@ -118,6 +118,17 @@ export const lessonSchema = z.object({
 
 export const decisionNoteSchema = z.preprocess(blankToUndefined, z.string().trim().max(2000).optional());
 
+// ----------------------------------------------------------------- reviews --
+
+export const REVIEW_MAX_CHARS = 1000;
+
+const pickStars = 'Pick a star rating.';
+
+export const reviewSchema = z.object({
+  rating: z.coerce.number({ error: pickStars }).int(pickStars).min(1, pickStars).max(5, pickStars),
+  comment: optionalText(REVIEW_MAX_CHARS, 'Keep it under 1,000 characters.'),
+});
+
 export type FieldErrors = Record<string, string[] | undefined>;
 
 /** Pull the first message per field, in the shape the forms render. */

@@ -3,11 +3,14 @@ import { notFound } from 'next/navigation';
 import { requireInstructor } from '@/lib/dal';
 import { getOwnedCourse } from '@/lib/courses';
 import { getCourseStats } from '@/lib/stats';
+import { getRatingSummary } from '@/lib/reviews';
+import { formatRating } from '@/components/reviews/stars';
 import { isUuid } from '@/lib/ids';
 import { Notice } from '@/components/notice';
 import { ProgressBar } from '@/components/learn/progress-bar';
 import { LESSON_KINDS } from '@/lib/constants';
 import { plural } from '@/lib/format';
+import { cn } from '@/lib/cn';
 
 export const metadata: Metadata = { title: 'Stats | Course Cavern' };
 
@@ -21,9 +24,9 @@ function stopNote(stopped: number, unfinished: number) {
   return `${stopped} of the ${unfinished} students who have not finished stopped here.`;
 }
 
-function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
+function Figure({ label, value, note, className }: { label: string; value: string; note?: string; className?: string }) {
   return (
-    <div className="rounded-md3-lg bg-md-surface-container p-5 shadow-sm">
+    <div className={cn('rounded-md3-lg bg-md-surface-container p-5 shadow-sm', className)}>
       <p className="text-label-md text-md-on-surface-variant">{label}</p>
       <p className="mt-1 text-headline-md font-medium tracking-tight tabular-nums">{value}</p>
       {note ? <p className="mt-1 text-label-sm text-md-on-surface-variant">{note}</p> : null}
@@ -37,7 +40,7 @@ export default async function StatsPage({ params }: { params: Promise<{ id: stri
   if (!isUuid(id)) notFound();
   const course = await getOwnedCourse(id, instructor.id);
   if (!course) notFound();
-  const stats = await getCourseStats(course.id);
+  const [stats, rating] = await Promise.all([getCourseStats(course.id), getRatingSummary(course.id)]);
 
   if (!stats.students) {
     return (
@@ -56,7 +59,7 @@ export default async function StatsPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <Figure label="Students enrolled" value={String(stats.students)} />
         <Figure
           label="Finished the course"
@@ -64,7 +67,17 @@ export default async function StatsPage({ params }: { params: Promise<{ id: stri
           note={`${stats.finished} of ${plural(stats.students, 'student')}`}
         />
         <Figure label="Active in the last 7 days" value={String(stats.activeThisWeek)} />
-        <Figure label="Sales" value="None yet" note="Payments are not switched on yet." />
+        <Figure
+          label="Average rating"
+          value={rating.average === null ? 'None yet' : `${formatRating(rating.average)} / 5`}
+          note={rating.count ? `From ${plural(rating.count, 'review')}` : 'No reviews yet.'}
+        />
+        <Figure
+          label="Sales"
+          value="None yet"
+          note="Payments are not switched on yet."
+          className="col-span-2 lg:col-span-1"
+        />
       </div>
 
       {stats.stuck ? (

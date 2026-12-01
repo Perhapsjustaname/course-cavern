@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { CourseThumb } from '@/components/course-thumb';
+import { Stars, formatRating } from '@/components/reviews/stars';
 import { LEVELS } from '@/lib/constants';
 import type { CatalogueCourse } from '@/lib/learning';
 import { formatMinutes, formatPrice, plural } from '@/lib/format';
@@ -36,6 +37,13 @@ export function CatalogueCard({ course }: { course: CatalogueCourse }) {
           <VerifiedTick />
           {course.instructor_name}
         </p>
+        {course.rating_average !== null && course.rating_count ? (
+          <p className="mt-1.5 flex items-center gap-1.5 text-label-md text-md-on-surface-variant">
+            <Stars value={course.rating_average} className="text-[0.95rem]" />
+            <span className="font-medium text-md-on-surface tabular-nums">{formatRating(course.rating_average)}</span>
+            <span>({plural(course.rating_count, 'review')})</span>
+          </p>
+        ) : null}
         {course.summary ? <p className="mt-3 line-clamp-2 text-body-md text-md-on-surface-variant">{course.summary}</p> : null}
         <div className="mt-auto flex items-end justify-between gap-3 pt-6">
           <p className="text-label-sm text-md-on-surface-variant">{shape}</p>
